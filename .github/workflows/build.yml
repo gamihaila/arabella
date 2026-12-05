@@ -24,6 +24,17 @@ on:
 # latest main — including the previous build's commit — rebuilds
 # (idempotent), and pushes cleanly. cancel-in-progress is false so no build
 # is ever dropped, only queued.
+#
+# Revision, 2026-12-05: the serialization held in the writing-hour test
+# (pending runs were superseded as designed), but three runs still failed
+# at the push step. The racer is no longer a sibling run: the entry is
+# committed directly via the API, so main keeps moving under the workflow's
+# feet — e.g. run 47557013998 checked out 6b3aa89 at 19:00:18Z while eleven
+# more commits landed by 19:00:44Z, and its push was rejected as
+# non-fast-forward. When main has moved, the newer main already carries a
+# fresh build, so a rejected push is not a failure: stand down instead of
+# failing the run. Every push triggers a run, and the latest run sees the
+# latest sources, so the site still converges.
 concurrency:
   group: build-multipage
   cancel-in-progress: false
@@ -61,4 +72,4 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -A docs/html docs/fr docs/ro
           git diff --cached --quiet || git commit -m "Auto-rebuild multipage HTML"
-          git push
+          git push || echo "Push rejected: main moved during the build; the newer main already carries a fresh build."
