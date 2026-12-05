@@ -15,6 +15,19 @@ on:
       - 'docs-ro/contents.yaml'
       - 'docs-ro/cover.png'
 
+# Fix for the commit-back race (2026-11-28: seven failure emails in one
+# morning). Every push triggers this workflow, and when pushes land minutes
+# apart the builds run concurrently: each checks out a different main, each
+# tries to push the rebuilt HTML, and all but one fail with
+# "failed to push some refs". The builds themselves succeed; only the push
+# races. Serializing them removes the race: a queued build checks out the
+# latest main — including the previous build's commit — rebuilds
+# (idempotent), and pushes cleanly. cancel-in-progress is false so no build
+# is ever dropped, only queued.
+concurrency:
+  group: build-multipage
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
